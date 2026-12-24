@@ -156,8 +156,28 @@ func finished(t transcript.Turn) string {
 
 var hashIsCode = regexp.MustCompile(`(?i)\.(c|cc|cpp|h|hpp|cs|css|scss|rs|php|swift|gd)$`)
 
-// onlyComments reports an edit that changed nothing but whole comment lines.
+// isComment reports whether a trimmed line of the file at path is a whole comment line.
 // ponytail: a line inside a block comment without a leading * counts as code.
+func isComment(path, l string) bool {
+	return strings.HasPrefix(l, "//") || strings.HasPrefix(l, "/*") || strings.HasPrefix(l, "* ") || l == "*" || l == "*/" || strings.HasPrefix(l, "<!--") ||
+		strings.HasPrefix(l, "#") && !strings.HasPrefix(l, "#!") && !hashIsCode.MatchString(path)
+}
+
+// AddsComment reports whether replacing before with after leaves a code file with
+// more comment lines.
+func AddsComment(path, before, after string) bool {
+	count := func(s string) (n int) {
+		for _, l := range strings.Split(s, "\n") {
+			if isComment(path, strings.TrimSpace(l)) {
+				n++
+			}
+		}
+		return n
+	}
+	return IsCode(path) && count(after) > count(before)
+}
+
+// onlyComments reports an edit that changed nothing but whole comment lines.
 func onlyComments(e transcript.Event) bool {
 	seen := false
 	for _, l := range strings.Split(e.Removed+"\n"+e.Added, "\n") {
@@ -165,8 +185,7 @@ func onlyComments(e transcript.Event) bool {
 		switch {
 		case l == "":
 			continue
-		case strings.HasPrefix(l, "//"), strings.HasPrefix(l, "/*"), strings.HasPrefix(l, "* "), l == "*", l == "*/", strings.HasPrefix(l, "<!--"),
-			strings.HasPrefix(l, "#") && !hashIsCode.MatchString(e.Path):
+		case isComment(e.Path, l):
 			seen = true
 		default:
 			return false

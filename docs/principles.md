@@ -138,6 +138,7 @@ These principles are advice to you, or explain another one, so there's nothing t
 - **Redone once.** I first marked the questions one side at a time, and the markers weren't equally strict. So I ran the commissar side again on the final version and marked all sides together. I also reworded one unclear pass rule: a new folder now counts as "its own module".
 - **Delegation, Haiku.** The first runs were marked on prompts that my script had cut short, so I fixed the script and ran them again.
 - **God files were measured with an older check.** In these runs, commissar reminded agents about code files over 400 lines. It now looks at domain, feature and responsibility instead of length, the principle has been reworded to say so, and that task hasn't been run again.
+- **Not measured yet:** "No written excuses", "Avoid timers as quick fixes", and the longer wording of "Watch how agents fail" were added after these runs.
 - **Small changes since the coding runs.** The built-in "did you run it?" check now only steps in when the reviewer fails, and the installer was added.
 - **Conventions** was added to the constitution last. Its coding task ran on the version that includes it; the other tests ran just before.
 - **Codex** was only checked by hand.

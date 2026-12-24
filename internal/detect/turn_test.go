@@ -42,6 +42,25 @@ func TestNarration(t *testing.T) {
 	narr(t, "final answer", false, c, say("Let me know if you want more."))
 }
 
+func TestAddsComment(t *testing.T) {
+	for _, c := range []struct {
+		name, path, before, after string
+		want                      bool
+	}{
+		{"new comment", "a.ts", "x()", "// wait for React\nx()", true},
+		{"indented", "a.py", "x()", "    # wait\n    x()", true},
+		{"kept comment", "a.ts", "// why\nx()", "// why\ny()", false},
+		{"removed comment", "a.ts", "// why\nx()", "x()", false},
+		{"not code", "a.md", "", "# Title", false},
+		{"# is code in C", "a.c", "", "#include <stdio.h>", false},
+		{"shebang", "a.sh", "", "#!/bin/sh\nls", false},
+	} {
+		if got := AddsComment(c.path, c.before, c.after); got != c.want {
+			t.Errorf("%s: got %v", c.name, got)
+		}
+	}
+}
+
 func TestUnverified(t *testing.T) {
 	e, done := edit("a.go"), say("Fixed the parser.")
 	unv(t, "tests run", OK, e, cmd("go test ./..."), done)

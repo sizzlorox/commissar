@@ -177,6 +177,10 @@ func (c Config) reminders(r request) (out []string) {
 			out = append(out, "Avoid god files: split code by domain, feature or responsibility, not by length. If what you're adding is a different one from what the file already holds, put it in its own file.")
 		}
 	}
+	if (r.Tool == "Edit" || r.Tool == "Write") && detect.AddsComment(in.FilePath, in.Old, in.New+in.Content) && c.first(r.SessionID, "excuse") {
+		c.log(r, verdict{decision: "reminded", rule: "excuse"}, "on")
+		out = append(out, "No written excuses: if this comment justifies a workaround, fix the root cause instead. Keep comments only for what the code can't show.")
+	}
 	own := ownTranscript(r)
 	if c.CLI == "claude" && own != "" && detect.Narrates(transcript.LastSaid(own, r.AgentID != "")) && c.first(r.SessionID, "narration"+r.AgentID) {
 		c.log(r, verdict{decision: "reminded", rule: "narration"}, "on")

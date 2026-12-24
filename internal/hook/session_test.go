@@ -142,6 +142,28 @@ func TestReminders(t *testing.T) {
 	}
 }
 
+func TestCommentReminder(t *testing.T) {
+	h := t.TempDir()
+	call := func(session, tool, field, text string) string {
+		in, _ := json.Marshal(map[string]any{"session_id": session, "tool_name": tool,
+			"tool_input": map[string]string{"file_path": filepath.Join(h, "a.ts"), field: text}})
+		return string(Run(Config{CLI: "claude", Home: h}, strings.NewReader(string(in))))
+	}
+	const excuse = "// Wait a frame so the editor catches up.\nrequestAnimationFrame(sync)"
+	if out := call("s", "Edit", "new_string", "sync()"); out != "" {
+		t.Errorf("no comment: %s", out)
+	}
+	if out := call("s", "Edit", "new_string", excuse); !strings.Contains(out, "No written excuses") || strings.Contains(out, "permissionDecision") {
+		t.Errorf("want a note and no decision: %s", out)
+	}
+	if out := call("s", "Edit", "new_string", excuse); out != "" {
+		t.Errorf("reminded twice: %s", out)
+	}
+	if out := call("other", "Write", "content", excuse); !strings.Contains(out, "No written excuses") {
+		t.Errorf("new file: %s", out)
+	}
+}
+
 func TestStartAlways(t *testing.T) {
 	h := t.TempDir()
 	put(t, filepath.Join(h, "rules.md"), "# Mine\n")

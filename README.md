@@ -10,7 +10,7 @@ Reading a constitution isn't the same as following it, so commissar also checks:
 |---|---|
 | A session or subagent starts, or its context is compacted | The agent gets the full constitution, unless its CLI already loads it |
 | Before a command or edit | Artificial load is blocked. Changes to the constitution need your approval |
-| While the agent works | It gets a short reminder if it narrates, and the first time it adds code to an existing file: split by domain, feature or responsibility |
+| While the agent works | It gets a short reminder if it narrates, the first time it adds code to an existing file (split by domain, feature or responsibility), and the first time it adds a comment to code (fix the cause, don't justify a workaround) |
 | Before the agent finishes a turn | A second agent reviews the turn against **every** principle. If one was clearly broken, the agent is sent back to fix it, once per turn |
 
 The reviewer has to quote what the agent did, and commissar drops any finding whose quote or principle isn't real.
