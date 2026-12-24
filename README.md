@@ -10,7 +10,7 @@ Reading a constitution isn't the same as following it, so commissar also checks:
 |---|---|
 | A session or subagent starts, or its context is compacted | The agent gets the full constitution, unless its CLI already loads it |
 | Before a command or edit | Artificial load is blocked. Changes to the constitution need your approval |
-| While the agent works | It gets a short reminder if it narrates, or if it adds to a code file that's already over 400 lines |
+| While the agent works | It gets a short reminder if it narrates, and the first time it adds code to an existing file: split by domain, feature or responsibility |
 | Before the agent finishes a turn | A second agent reviews the turn against **every** principle. If one was clearly broken, the agent is sent back to fix it, once per turn |
 
 The reviewer has to quote what the agent did, and commissar drops any finding whose quote or principle isn't real.
@@ -185,7 +185,7 @@ commissar approve        # see below
 
 **Only watch.** Put `log` in `~/.commissar/mode`. Commissar then records what it would have done and stops nothing. The reviewer doesn't run.
 
-**Logs** in `~/.commissar/log` hold the time, rule, outcome and a hashed folder name. They never hold commands, code or messages, and are kept for about 30 days. During a turn, `~/.commissar/state` lists the big code files it touched.
+**Logs** in `~/.commissar/log` hold the time, rule, outcome and a hashed folder name. They never hold commands, code or messages, and are kept for about 30 days.
 
 ## Limits
 

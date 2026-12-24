@@ -41,7 +41,7 @@ Credit: Lauren Tan's principles for working with coding agents.
 
 - A good codebase is one that's easy to change without breaking things.
 - Constrain the space, the way TypeScript narrows a type: there should be only one way to do each thing. Use conventions (feature folders, registries) and strict lint rules so bad code is hard to write.
-- Avoid god files by breaking them into small, separate pieces.
+- Avoid god files: split code by domain, feature or responsibility, not by length.
 - Build abstract, reusable pieces, not one-off features. When a need appears, find the general shape (N sources, a group-by dimension, a registry entry) and build that once, so the next case is configuration, not code. A special case added for one situation is a defect to refactor.
 - Watch how agents fail. Each repeated mistake should become a lint rule or constraint, not a correction to that one agent.
 - Put rules in the environment, not in the agent's instructions, so agents run into them at the moment they matter.

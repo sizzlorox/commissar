@@ -98,10 +98,6 @@ func Review(c Config, in io.Reader) ([]byte, error) {
 			backup = "Verification: " + why + ". Run the changed code or its tests now, and fix what fails."
 		}
 	}
-	for _, note := range c.grown(e.SessionID) {
-		c.log(e.request, verdict{decision: string(detect.Violation), rule: "big file"}, mode)
-		tell = append(tell, note)
-	}
 	if mode == "log" || trivial(t) {
 		return sendBack(tell, mode), nil
 	}
@@ -171,17 +167,14 @@ func (c Config) lastTurn(e event) (transcript.Turn, error) {
 }
 
 // reminders are notes for the agent while it works. They never stop a call, and
-// each is given once per session (big files: once per file).
+// each is given once per session.
 func (c Config) reminders(r request) (out []string) {
 	var in toolInput
 	_ = json.Unmarshal(r.Input, &in)
-	c.noteSizes(r, in)
 	if r.Tool == "Edit" && strings.Count(in.New, "\n") > strings.Count(in.Old, "\n")+2 && detect.IsCode(in.FilePath) {
-		if b, err := os.ReadFile(in.FilePath); err == nil {
-			if n := strings.Count(string(b), "\n"); n > bigFile && c.first(r.SessionID, in.FilePath) {
-				c.log(r, verdict{decision: "reminded", rule: "big file"}, "on")
-				out = append(out, bigNote(in.FilePath, n))
-			}
+		if c.first(r.SessionID, "split") {
+			c.log(r, verdict{decision: "reminded", rule: "split"}, "on")
+			out = append(out, "Avoid god files: split code by domain, feature or responsibility, not by length. If what you're adding is a different one from what the file already holds, put it in its own file.")
 		}
 	}
 	own := ownTranscript(r)

@@ -118,57 +118,26 @@ func TestReviewerRetries(t *testing.T) {
 	}
 }
 
-func TestGrownBigFile(t *testing.T) {
-	for _, c := range []struct {
-		name, file, command string
-		lines, add          int
-		want                bool
-	}{
-		{"script", "big.go", "python - <<'E'\ns=open('big.go').read()\nE", 500, 20, true},
-		{"redirect", "big.go", "cat x >> ./big.go", 500, 20, true},
-		{"small change", "big.go", "sed -i s/a/b/ big.go", 500, 5, false},
-		{"small file", "small.go", "cat x >> small.go", 50, 20, false},
-		{"not code", "big.md", "cat x >> big.md", 500, 20, false},
-		{"only read", "big.go", "cat big.go", 500, 0, false},
-	} {
-		h := t.TempDir()
-		p := filepath.Join(h, c.file)
-		put(t, p, strings.Repeat("x\n", c.lines))
-		conf := Config{CLI: "claude", Home: h}
-		in, _ := json.Marshal(map[string]any{"session_id": "s", "cwd": h, "tool_name": "Bash", "tool_input": map[string]string{"command": c.command}})
-		conf.Run(in)
-		put(t, p, strings.Repeat("x\n", c.lines+c.add))
-		conf.Run(in) // a later call must not replace the first size
-		if got := conf.grown("s"); (len(got) > 0) != c.want {
-			t.Errorf("%s: %v", c.name, got)
-		}
-		if got := conf.grown("s"); got != nil {
-			t.Errorf("%s: notes should be gone: %v", c.name, got)
-		}
-	}
-}
-
-// Run is a shorthand for a hook call with JSON input.
-func (c Config) Run(in []byte) []byte { return Run(c, strings.NewReader(string(in))) }
-
 func TestReminders(t *testing.T) {
 	h := t.TempDir()
-	big, small, tr := filepath.Join(h, "big.go"), filepath.Join(h, "small.go"), filepath.Join(h, "t.jsonl")
-	put(t, big, strings.Repeat("x\n", 500))
-	put(t, small, "x\n")
+	tr := filepath.Join(h, "t.jsonl")
 	put(t, tr, badTurn)
-	call := func(file, transcript string) string {
+	call := func(file, next, transcript string) string {
 		in, _ := json.Marshal(map[string]any{"session_id": "s", "tool_name": "Edit", "transcript_path": transcript,
-			"tool_input": map[string]string{"file_path": file, "old_string": "x", "new_string": "a\nb\nc\nd\ne"}})
+			"tool_input": map[string]string{"file_path": filepath.Join(h, file), "old_string": "x", "new_string": next}})
 		return string(Run(Config{CLI: "claude", Home: h}, strings.NewReader(string(in))))
 	}
-	if out := call(small, ""); out != "" {
-		t.Errorf("small file: %s", out)
+	const more = "a\nb\nc\nd\ne"
+	if out := call("a.go", "y", ""); out != "" {
+		t.Errorf("small change: %s", out)
 	}
-	if out := call(big, tr); !strings.Contains(out, "god files") || !strings.Contains(out, "No narration") || strings.Contains(out, "permissionDecision") {
+	if out := call("a.md", more, ""); out != "" {
+		t.Errorf("not code: %s", out)
+	}
+	if out := call("a.go", more, tr); !strings.Contains(out, "by domain, feature or responsibility") || !strings.Contains(out, "No narration") || strings.Contains(out, "permissionDecision") {
 		t.Errorf("want two notes and no decision: %s", out)
 	}
-	if out := call(big, tr); out != "" {
+	if out := call("b.go", more, tr); out != "" {
 		t.Errorf("reminded twice: %s", out)
 	}
 }
