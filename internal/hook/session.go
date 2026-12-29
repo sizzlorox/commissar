@@ -77,13 +77,18 @@ func Review(c Config, in io.Reader) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	t, err := c.lastTurn(e)
+	t, written, err := c.lastTurn(e)
 	if err != nil || len(t.Events) == 0 {
 		return nil, err
 	}
-	// The agent was already sent back in this turn: once is enough.
+	// The agent was already sent back in this turn: once is enough. What it did
+	// after is left unreviewed, so the next stop judges it.
 	if e.Again {
 		c.log(e.request, verdict{decision: "turn", rule: "sent back and finished"}, mode)
+		return nil, nil
+	}
+	t, fresh := c.unreviewed(e.SessionID, t, written)
+	if !fresh {
 		return nil, nil
 	}
 	c.log(e.request, verdict{decision: "turn", rule: "reviewed"}, mode)
@@ -146,9 +151,9 @@ func sendBack(tell []string, mode string) []byte {
 	return b
 }
 
-func (c Config) lastTurn(e event) (transcript.Turn, error) {
+func (c Config) lastTurn(e event) (transcript.Turn, int, error) {
 	if e.Transcript == "" {
-		return transcript.Turn{}, nil
+		return transcript.Turn{}, 0, nil
 	}
 	read := transcript.ReadClaude
 	if c.CLI == "codex" {
@@ -156,14 +161,15 @@ func (c Config) lastTurn(e event) (transcript.Turn, error) {
 	}
 	s, err := read(e.Transcript)
 	if err != nil || len(s.Turns) == 0 {
-		return transcript.Turn{}, err
+		return transcript.Turn{}, 0, err
 	}
 	t := s.Turns[len(s.Turns)-1]
+	written := len(t.Events)
 	// The transcript can lag behind, so the closing message comes from the hook.
 	if n := len(t.Events); e.Last != "" && (n == 0 || t.Events[n-1].Kind != transcript.Say) {
 		t.Events = append(t.Events, transcript.Event{Kind: transcript.Say, Text: e.Last})
 	}
-	return t, nil
+	return t, written, nil
 }
 
 // reminders are notes for the agent while it works. They never stop a call, and

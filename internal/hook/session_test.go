@@ -86,6 +86,34 @@ func TestReviewSendsBackOnce(t *testing.T) {
 	}
 }
 
+// A turn that goes on after a stop (a background task woke the agent) is judged
+// only on what it did since: work an earlier stop already reviewed is not judged again.
+func TestReviewJudgesOnlyWhatIsNew(t *testing.T) {
+	h := t.TempDir()
+	if out, asked := review(t, h, false, `{"breaches":[]}`, nil); out != "" || asked != 1 {
+		t.Fatalf("first stop: %s, asked %d", out, asked)
+	}
+	if out, asked := review(t, h, false, found, nil); out != "" || asked != 0 {
+		t.Errorf("nothing new since the last review, yet it judged again: %s, asked %d", out, asked)
+	}
+	p := filepath.Join(h, "t.jsonl")
+	in, _ := json.Marshal(map[string]any{"session_id": "s", "hook_event_name": "Stop", "transcript_path": p, "last_assistant_message": "Ran it."})
+	put(t, p, badTurn+`{"type":"assistant","uuid":"5","message":{"content":[{"type":"tool_use","id":"u","name":"Bash","input":{"command":"go test ./..."}}]}}
+{"type":"user","uuid":"6","message":{"content":[{"type":"tool_result","tool_use_id":"u","content":"ok"}]}}
+`)
+	var prompt string
+	c := Config{CLI: "claude", Home: h, Ask: func(_ context.Context, _, _, p string) (string, error) {
+		prompt = p
+		return `{"breaches":[]}`, nil
+	}}
+	if _, err := Review(c, strings.NewReader(string(in))); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(prompt, "go test") || strings.Contains(prompt, "if vendor == birch") {
+		t.Errorf("the reviewer should see the new work only:\n%s", prompt)
+	}
+}
+
 func TestReviewModes(t *testing.T) {
 	h := t.TempDir()
 	put(t, filepath.Join(h, ".commissar", "mode"), "log")
